@@ -55,7 +55,7 @@ test("every shared public asset exists", () => {
 test("library catalog contains the enriched dataset and date column", () => {
   const csv = read("public/library.csv").trim().split(/\r?\n/);
 
-  assert.equal(csv[0], "author,title,type,date,tag,sub-tag");
+  assert.equal(csv[0], "author,title,type,date,tag,sub-tag,description");
   assert.equal(csv.length, 836);
   assert.match(csv.join("\n"), /Ada Palmer,Too Like the Lightning,fiction,2016,literature,science fiction/);
   assert.match(csv.join("\n"), /Leo Tolstoy,Anna Karenina,fiction,1878,literature,literary fiction/);

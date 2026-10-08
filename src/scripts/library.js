@@ -19,13 +19,35 @@ function parseCSVLine(line) {
 }
 
 function parseCSV(text) {
-  const lines = text.trim().split(/\r?\n/);
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(",").map((header) => header.trim().toLowerCase());
-  return lines.slice(1).map((line) => {
-    const values = parseCSVLine(line);
-    return Object.fromEntries(headers.map((header, index) => [header, (values[index] || "").trim()]));
-  });
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (character === '"' && quoted && text[index + 1] === '"') {
+      field += '"';
+      index += 1;
+    } else if (character === '"') quoted = !quoted;
+    else if (character === "," && !quoted) {
+      row.push(field.trim());
+      field = "";
+    } else if ((character === "\n" || character === "\r") && !quoted) {
+      if (character === "\r" && text[index + 1] === "\n") index += 1;
+      row.push(field.trim());
+      if (row.some(Boolean)) rows.push(row);
+      row = [];
+      field = "";
+    } else field += character;
+  }
+  if (field || row.length) {
+    row.push(field.trim());
+    rows.push(row);
+  }
+  if (rows.length < 2) return [];
+  const [headerRow, ...records] = rows;
+  const headers = headerRow.map((header) => header.toLowerCase());
+  return records.map((values) => Object.fromEntries(headers.map((header, index) => [header, values[index] || ""])));
 }
 
 export function initLibrary() {
@@ -170,7 +192,15 @@ export function initLibrary() {
     if (books.length === 0) {
       tbody.innerHTML = '<tr><td colspan="3" class="no-results">No books found matching your filters.</td></tr>';
     } else {
-      tbody.innerHTML = books.map((book) => `<tr><td>${escapeHtml(book.author)}</td><td>${escapeHtml(book.title)}</td><td>${escapeHtml(book.date)}</td></tr>`).join("");
+      tbody.innerHTML = books.map((book, index) => {
+        const descriptionId = `book-description-${start + index}`;
+        return `<tr class="book-row" tabindex="0" aria-expanded="false" aria-describedby="${descriptionId}">
+          <td colspan="3">
+            <div class="book-summary"><span class="book-author">${escapeHtml(book.author)}</span><span class="book-catalog-title">${escapeHtml(book.title)}</span><span class="book-year">${escapeHtml(book.date)}</span></div>
+            <div class="book-description" id="${descriptionId}"><div><p>${escapeHtml(book.description)}</p></div></div>
+          </td>
+        </tr>`;
+      }).join("");
     }
     table.querySelectorAll(".sortable").forEach((header) => {
       header.classList.remove("sorted-asc", "sorted-desc");
@@ -244,6 +274,35 @@ export function initLibrary() {
       ? { column, direction: currentSort.direction === "asc" ? "desc" : "asc" }
       : { column, direction: "asc" };
     render();
+  });
+  listen(table, "pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    const row = event.target.closest(".book-row");
+    if (row && !row.contains(event.relatedTarget)) row.setAttribute("aria-expanded", "true");
+  });
+  listen(table, "pointerout", (event) => {
+    if (event.pointerType === "touch") return;
+    const row = event.target.closest(".book-row");
+    if (row && !row.contains(event.relatedTarget) && row !== document.activeElement) row.setAttribute("aria-expanded", "false");
+  });
+  listen(table, "focusin", (event) => {
+    event.target.closest(".book-row")?.setAttribute("aria-expanded", "true");
+  });
+  listen(table, "focusout", (event) => {
+    const row = event.target.closest(".book-row");
+    if (row && !row.contains(event.relatedTarget)) row.setAttribute("aria-expanded", "false");
+  });
+  listen(table, "pointerup", (event) => {
+    if (event.pointerType !== "touch") return;
+    const row = event.target.closest(".book-row");
+    if (row) row.setAttribute("aria-expanded", String(row.getAttribute("aria-expanded") !== "true"));
+  });
+  listen(table, "keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const row = event.target.closest(".book-row");
+    if (!row) return;
+    event.preventDefault();
+    row.setAttribute("aria-expanded", String(row.getAttribute("aria-expanded") !== "true"));
   });
   listen(pagination, "click", (event) => {
     const button = event.target.closest(".page-btn");

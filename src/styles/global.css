@@ -1191,6 +1191,59 @@ body.gallery-page {
     margin-top: 0;
 }
 
+.library-content {
+    display: grid;
+    grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+}
+
+.library-main {
+    min-width: 0;
+}
+
+.currently-reading {
+    position: sticky;
+    top: var(--space-xl);
+    padding-top: 2px;
+}
+
+.currently-reading h2 {
+    margin-bottom: var(--space-md);
+    color: var(--color-text-link);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+}
+
+.currently-reading ol {
+    list-style: none;
+}
+
+.currently-reading li {
+    padding: 0 0 var(--space-sm);
+    color: var(--color-text-body);
+    font-size: var(--font-size-small);
+    line-height: 1.35;
+}
+
+.currently-reading cite,
+.currently-reading .book-title {
+    display: block;
+    color: var(--color-text-primary);
+    font-style: italic;
+}
+
+.currently-reading .book-title-plain {
+    font-style: normal;
+}
+
+.currently-reading .book-byline {
+    display: block;
+    margin-top: 1px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xsmall);
+}
+
 .library-filters {
     display: flex;
     gap: var(--space-sm);
@@ -1318,8 +1371,19 @@ body.gallery-page {
 }
 
 .table-wrapper {
+    max-height: 65vh;
+    min-height: 24rem;
     overflow-x: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    border-bottom: 1px solid var(--color-border);
     margin-bottom: var(--space-lg);
+}
+
+.table-wrapper:focus-visible {
+    outline: 2px solid var(--color-text-link);
+    outline-offset: 2px;
 }
 
 .library-table {
@@ -1329,6 +1393,10 @@ body.gallery-page {
 }
 
 .library-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #ffffff;
     border-bottom: 1px solid var(--color-border);
 }
 
@@ -1383,6 +1451,71 @@ body.gallery-page {
     line-height: 1.4;
 }
 
+.book-row {
+    cursor: default;
+    outline: none;
+}
+
+.book-row > td {
+    padding: 0;
+    width: auto;
+    text-align: left;
+    transition: background-color var(--transition-fast);
+}
+
+.book-row:hover > td,
+.book-row:focus-visible > td,
+.book-row[aria-expanded="true"] > td {
+    background: var(--color-bg-hover);
+}
+
+.book-row:focus-visible > td {
+    box-shadow: inset 3px 0 0 var(--color-text-link);
+}
+
+.book-summary {
+    display: grid;
+    grid-template-columns: 30% 60% 10%;
+    padding: var(--space-xs) var(--space-sm);
+    line-height: 1.4;
+}
+
+.book-author {
+    padding-right: var(--space-md);
+}
+
+.book-year {
+    text-align: right;
+}
+
+.book-description {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 180ms cubic-bezier(0.2, 0.75, 0.25, 1), opacity 140ms ease-out;
+}
+
+.book-description > div {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.book-description p {
+    max-width: 66ch;
+    margin: 0;
+    padding: 0 var(--space-sm) var(--space-sm) calc(30% + var(--space-sm));
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-small);
+    line-height: 1.45;
+}
+
+.book-row:hover .book-description,
+.book-row:focus .book-description,
+.book-row[aria-expanded="true"] .book-description {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
 .library-table tbody tr:last-child td {
     border-bottom: none;
 }
@@ -1398,9 +1531,13 @@ body.gallery-page {
     text-align: right;
 }
 
-.library-table th:nth-child(2),
-.library-table td:nth-child(2) {
+.library-table th:nth-child(2) {
     width: 60%;
+}
+
+.library-table .book-row > td {
+    width: auto;
+    text-align: left;
 }
 
 .library-table .no-results,
@@ -1466,6 +1603,25 @@ body.gallery-page {
     
     .library-header {
         margin-bottom: var(--space-lg);
+    }
+
+    .library-content {
+        grid-template-columns: 1fr;
+        gap: var(--space-xl);
+    }
+
+    .currently-reading {
+        position: static;
+        columns: 2;
+        column-gap: var(--space-xl);
+    }
+
+    .currently-reading h2 {
+        column-span: all;
+    }
+
+    .currently-reading li {
+        break-inside: avoid;
     }
     
     .library-filters {
