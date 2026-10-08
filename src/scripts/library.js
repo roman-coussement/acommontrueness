@@ -71,18 +71,75 @@ export function initLibrary() {
     return true;
   }
 
-  function updateSelect(select, field, except, label) {
-    if (!(select instanceof HTMLSelectElement)) return;
-    const current = select.value;
+  function filterValue(trigger) {
+    return trigger instanceof HTMLButtonElement ? trigger.dataset.value || "" : "";
+  }
+
+  function updateDropdown(trigger, field, except, label) {
+    if (!(trigger instanceof HTMLButtonElement)) return;
+    const menu = document.querySelector(`#${trigger.getAttribute("aria-controls")}`);
+    const triggerLabel = trigger.querySelector(".filter-trigger-label");
+    if (!(menu instanceof HTMLElement) || !(triggerLabel instanceof HTMLElement)) return;
+    const current = filterValue(trigger);
     const values = [...new Set(allBooks.filter((book) => matches(book, except)).map((book) => book[field]).filter(Boolean))].sort();
-    select.replaceChildren(new Option(label, ""), ...values.map((value) => new Option(value, value, false, value === current)));
-    select.classList.toggle("placeholder-selected", !select.value);
+    const choices = [{ value: "", label: `All ${label.toLowerCase()}s` }, ...values.map((value) => ({ value, label: value }))];
+    const options = choices.map((choice) => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.role = "option";
+      option.className = "filter-option";
+      option.dataset.value = choice.value;
+      option.textContent = choice.label;
+      option.setAttribute("aria-selected", String(choice.value === current));
+      return option;
+    });
+    menu.replaceChildren(...options);
+    triggerLabel.textContent = current || label;
+    trigger.classList.toggle("placeholder-selected", !current);
+  }
+
+  function closeDropdown(trigger, returnFocus = false) {
+    if (!(trigger instanceof HTMLButtonElement)) return;
+    const menu = document.querySelector(`#${trigger.getAttribute("aria-controls")}`);
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.closest(".filter-dropdown")?.classList.remove("is-open");
+    if (menu instanceof HTMLElement) menu.hidden = true;
+    if (returnFocus) trigger.focus();
+  }
+
+  function closeAllDropdowns(except = null) {
+    for (const trigger of [category, tag, subtag]) {
+      if (trigger !== except) closeDropdown(trigger);
+    }
+  }
+
+  function openDropdown(trigger, focusLast = false) {
+    if (!(trigger instanceof HTMLButtonElement)) return;
+    const menu = document.querySelector(`#${trigger.getAttribute("aria-controls")}`);
+    if (!(menu instanceof HTMLElement)) return;
+    closeAllDropdowns(trigger);
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    trigger.closest(".filter-dropdown")?.classList.add("is-open");
+    const options = [...menu.querySelectorAll(".filter-option")];
+    const selected = options.find((option) => option.getAttribute("aria-selected") === "true");
+    const target = focusLast ? options.at(-1) : selected || options[0];
+    target?.focus();
+  }
+
+  function moveOptionFocus(menu, direction) {
+    const options = [...menu.querySelectorAll(".filter-option")];
+    const index = options.indexOf(document.activeElement);
+    const next = (index + direction + options.length) % options.length;
+    options[next]?.focus();
   }
 
   function sortBooks() {
     const { column, direction } = currentSort;
     filteredBooks.sort((left, right) => {
-      const comparison = (left[column] || "").localeCompare(right[column] || "");
+      const comparison = column === "date"
+        ? Number(left[column]) - Number(right[column])
+        : (left[column] || "").localeCompare(right[column] || "");
       return direction === "asc" ? comparison : -comparison;
     });
   }
@@ -111,9 +168,9 @@ export function initLibrary() {
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
     const books = filteredBooks.slice(start, start + ITEMS_PER_PAGE);
     if (books.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="2" class="no-results">No books found matching your filters.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="3" class="no-results">No books found matching your filters.</td></tr>';
     } else {
-      tbody.innerHTML = books.map((book) => `<tr><td>${escapeHtml(book.author)}</td><td>${escapeHtml(book.title)}</td></tr>`).join("");
+      tbody.innerHTML = books.map((book) => `<tr><td>${escapeHtml(book.author)}</td><td>${escapeHtml(book.title)}</td><td>${escapeHtml(book.date)}</td></tr>`).join("");
     }
     table.querySelectorAll(".sortable").forEach((header) => {
       header.classList.remove("sorted-asc", "sorted-desc");
@@ -125,9 +182,9 @@ export function initLibrary() {
   function applyFilters() {
     filteredBooks = allBooks.filter((book) => matches(book));
     currentPage = 1;
-    updateSelect(category, "type", "type", "Type");
-    updateSelect(tag, "tag", "tag", "Tag");
-    updateSelect(subtag, "sub-tag", "subtag", "Sub-tag");
+    updateDropdown(category, "type", "type", "Type");
+    updateDropdown(tag, "tag", "tag", "Tag");
+    updateDropdown(subtag, "sub-tag", "subtag", "Sub-tag");
     render();
   }
 
@@ -138,13 +195,47 @@ export function initLibrary() {
       applyFilters();
     }, 300);
   });
-  for (const [select, key] of [[category, "type"], [tag, "tag"], [subtag, "subtag"]]) {
-    listen(select, "change", () => {
-      filters[key] = select.value;
-      select.classList.toggle("placeholder-selected", !select.value);
+  for (const [trigger, key] of [[category, "type"], [tag, "tag"], [subtag, "subtag"]]) {
+    listen(trigger, "click", () => {
+      if (trigger.getAttribute("aria-expanded") === "true") closeDropdown(trigger);
+      else openDropdown(trigger);
+    });
+    listen(trigger, "keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        openDropdown(trigger, event.key === "ArrowUp");
+      } else if (event.key === "Escape") {
+        closeDropdown(trigger);
+      }
+    });
+    const menu = document.querySelector(`#${trigger.getAttribute("aria-controls")}`);
+    listen(menu, "click", (event) => {
+      const option = event.target.closest(".filter-option");
+      if (!option) return;
+      trigger.dataset.value = option.dataset.value || "";
+      filters[key] = trigger.dataset.value;
       applyFilters();
+      closeDropdown(trigger, true);
+    });
+    listen(menu, "keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        moveOptionFocus(menu, event.key === "ArrowDown" ? 1 : -1);
+      } else if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        const options = [...menu.querySelectorAll(".filter-option")];
+        options[event.key === "Home" ? 0 : options.length - 1]?.focus();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        closeDropdown(trigger, true);
+      } else if (event.key === "Tab") {
+        closeDropdown(trigger);
+      }
     });
   }
+  listen(document, "click", (event) => {
+    if (!event.target.closest(".filter-dropdown")) closeAllDropdowns();
+  });
   listen(table, "click", (event) => {
     const header = event.target.closest(".sortable");
     if (!header) return;
@@ -170,9 +261,9 @@ export function initLibrary() {
     .then((text) => {
       allBooks = parseCSV(text);
       filteredBooks = [...allBooks];
-      updateSelect(category, "type", "type", "Type");
-      updateSelect(tag, "tag", "tag", "Tag");
-      updateSelect(subtag, "sub-tag", "subtag", "Sub-tag");
+      updateDropdown(category, "type", "type", "Type");
+      updateDropdown(tag, "tag", "tag", "Tag");
+      updateDropdown(subtag, "sub-tag", "subtag", "Sub-tag");
       render();
     })
     .catch((error) => {

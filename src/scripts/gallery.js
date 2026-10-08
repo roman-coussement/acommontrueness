@@ -44,20 +44,33 @@ export function initGallery() {
     else if (carousel.scrollLeft < setWidth) carousel.scrollLeft += setWidth;
   }
 
-  function makeImage(file, index) {
+  function makeItem(artwork, index) {
+    const item = document.createElement("figure");
+    item.className = "gallery-item";
     const image = document.createElement("img");
     image.className = "gallery-image";
-    image.src = ARTWORK_FOLDER + file;
-    image.alt = file.replace(IMAGE_EXT, "").replace(/[-_]+/g, " ");
+    image.src = ARTWORK_FOLDER + artwork.file;
+    image.alt = `${artwork.title} by ${artwork.artist}`;
     image.decoding = "async";
     image.loading = "eager";
     image.fetchPriority = index < 3 ? "high" : "auto";
     image.draggable = false;
-    return image;
+    const caption = document.createElement("figcaption");
+    caption.className = "gallery-caption";
+    const artist = document.createElement("strong");
+    artist.className = "gallery-artist";
+    artist.textContent = artwork.artist;
+    const details = document.createElement("span");
+    details.className = "gallery-details";
+    details.textContent = `${artwork.title}, ${artwork.date}`;
+    caption.append(artist, details);
+    item.append(image, caption);
+    return item;
   }
 
-  function settle(images) {
-    return Promise.all(images.map((image) => {
+  function settle(items) {
+    return Promise.all(items.map((item) => {
+      const image = item.querySelector(".gallery-image");
       if (image.complete) return Promise.resolve();
       return new Promise((resolve) => {
         image.addEventListener("load", resolve, { once: true });
@@ -66,21 +79,26 @@ export function initGallery() {
     }));
   }
 
-  async function build(files) {
+  async function build(artworks) {
     ready = false;
     carousel.replaceChildren();
-    const originals = files.map(makeImage);
+    const originals = artworks.map(makeItem);
     carousel.append(...originals);
     await settle(originals);
     if (!active) return;
 
-    const good = originals.filter((image) => image.naturalWidth > 0 && image.offsetWidth > 0);
-    originals.filter((image) => !good.includes(image)).forEach((image) => image.remove());
+    const good = originals.filter((item) => {
+      const image = item.querySelector(".gallery-image");
+      if (image.naturalWidth <= 0 || image.offsetWidth <= 0) return false;
+      item.style.width = `${image.offsetWidth}px`;
+      return true;
+    });
+    originals.filter((item) => !good.includes(item)).forEach((item) => item.remove());
     if (good.length === 0) return;
 
-    const clone = (image) => {
-      const copy = image.cloneNode(true);
-      copy.alt = "";
+    const clone = (item) => {
+      const copy = item.cloneNode(true);
+      copy.querySelector(".gallery-image").alt = "";
       copy.setAttribute("aria-hidden", "true");
       return copy;
     };
@@ -97,8 +115,8 @@ export function initGallery() {
       if (!response.ok) throw new Error(`Gallery manifest returned ${response.status}`);
       return response.json();
     })
-    .then((files) => Array.isArray(files) ? files.filter((file) => typeof file === "string" && IMAGE_EXT.test(file)) : [])
-    .then((files) => build(files))
+    .then((artworks) => Array.isArray(artworks) ? artworks.filter((artwork) => artwork && IMAGE_EXT.test(artwork.file)) : [])
+    .then((artworks) => build(artworks))
     .catch((error) => {
       if (error.name !== "AbortError") console.error("Unable to load gallery:", error);
     });
@@ -109,7 +127,7 @@ export function initGallery() {
       if (!controller.signal.aborted) {
         fetch(MANIFEST, { signal: controller.signal })
           .then((response) => response.json())
-          .then((files) => build(files.filter((file) => typeof file === "string" && IMAGE_EXT.test(file))))
+          .then((artworks) => build(artworks.filter((artwork) => artwork && IMAGE_EXT.test(artwork.file))))
           .catch(() => {});
       }
     }, 150);

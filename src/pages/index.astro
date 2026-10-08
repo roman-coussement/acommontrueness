@@ -9,7 +9,7 @@ const posts = (await getCollection("posts"))
   .map((post) => ({ title: post.data.title, slug: post.data.slug }));
 ---
 
-<BaseLayout title="writing - roman coussement" description="Roman Coussement — writing on technology, science, and human progress.">
+<BaseLayout title="Writing - Roman Coussement" description="Roman Coussement — writing on technology, science, and human progress.">
   <SiteShell active="writing">
     <PostList posts={posts} />
   </SiteShell>

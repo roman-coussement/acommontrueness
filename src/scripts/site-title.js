@@ -18,7 +18,7 @@ function setState(state) {
 }
 
 function stateText(state) {
-  return state === "title" ? "a common trueness" : "roman coussement";
+  return state === "title" ? "A Common Trueness" : "Roman Coussement";
 }
 
 export function initSiteTitle() {

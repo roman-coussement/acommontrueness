@@ -30,6 +30,13 @@ test("writing and projects output preserve the intended list content", () => {
   }
 });
 
+test("writing list omits the document icon beside each title", () => {
+  const postList = read("src/components/PostList.astro");
+
+  assert.doesNotMatch(postList, /class="post-icon"/);
+  assert.doesNotMatch(postList, /M9 1H3\.5/);
+});
+
 test("writing alias points home and articles omit the biography", () => {
   assert.match(read("dist/writing/index.html"), /url=\/?["']/i);
   const article = read("dist/posts/understanding-transmission/index.html");
@@ -44,4 +51,20 @@ test("post source declares complete metadata", () => {
   assert.match(post, /^date:\s*2026-09-22$/m);
   assert.match(post, /^description:\s*.+$/m);
   assert.match(post, /^slug:\s*understanding-transmission$/m);
+});
+
+test("Chatbot Delenda Est is the second writing post with its diagram", () => {
+  const writing = read("dist/index.html");
+  const transmissionPosition = writing.indexOf("Understanding Transmission of Infectious Diseases");
+  const chatbotPosition = writing.indexOf("Chatbot Delenda Est");
+  const chatbot = read("dist/posts/chatbot-delenda-est/index.html");
+
+  assert.ok(transmissionPosition >= 0);
+  assert.ok(chatbotPosition > transmissionPosition);
+  assert.match(chatbot, /February 22, 2025/);
+  assert.match(chatbot, /Why the chat interface\?/);
+  assert.match(chatbot, /Against the chatbot/);
+  assert.match(chatbot, /A great product feels like auto-complete/);
+  assert.match(chatbot, /src="\/images\/chatbot-delenda-est\.png"/);
+  assert.ok(fs.existsSync(path.join(root, "public/images/chatbot-delenda-est.png")));
 });

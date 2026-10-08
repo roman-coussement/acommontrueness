@@ -10,8 +10,8 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!titleElement) return;
 
     const states = {
-        name: 'roman coussement',
-        title: 'a common trueness'
+        name: 'Roman Coussement',
+        title: 'A Common Trueness'
     };
     let currentState = localStorage.getItem('titleState') || 'name';
     if (currentState !== 'name' && currentState !== 'title') {

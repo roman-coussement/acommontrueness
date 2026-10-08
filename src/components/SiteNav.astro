@@ -6,16 +6,16 @@ interface Props {
 
 const { active, variant } = Astro.props;
 const items = [
-  ["writing", "/"],
-  ["projects", "/projects/"],
-  ["library", "/library/"],
-  ["gallery", "/gallery/"],
+  { key: "writing", label: "Writing", href: "/" },
+  { key: "projects", label: "Projects", href: "/projects/" },
+  { key: "library", label: "Library", href: "/library/" },
+  { key: "gallery", label: "Gallery", href: "/gallery/" },
 ] as const;
 ---
 
 <nav class={`nav-menu nav-menu-${variant}`} aria-label="Primary">
-  {items.map(([label, href]) => (
-    <a href={href} class:list={["nav-item", { active: active === label }]} aria-current={active === label ? "page" : undefined}>
+  {items.map(({ key, label, href }) => (
+    <a href={href} class:list={["nav-item", { active: active === key }]} aria-current={active === key ? "page" : undefined}>
       {label}
     </a>
   ))}

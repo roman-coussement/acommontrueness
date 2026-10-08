@@ -36,18 +36,27 @@ test("every shared public asset exists", () => {
   const expected = [
     "public/assets/baffle.min.js",
     "public/artwork/gallery-artwork.json",
-    "public/artwork/optimized/iceland_photo.jpg",
     "public/fonts/averia-serif-libre/AveriaSerifLibre-Regular.ttf",
     "public/fonts/averia-serif-libre/AveriaSerifLibre-Bold.ttf",
     "public/fonts/averia-serif-libre/AveriaSerifLibre-Italic.ttf",
     "public/icons/jackdripper.svg",
     "public/icons/horseman.svg",
     "public/images/epoch-full-standard.svg",
+    "public/images/roman-coussement.jpg",
     "public/library.csv",
   ];
 
   const gallery = JSON.parse(read("public/artwork/gallery-artwork.json"));
-  gallery.forEach((file) => expected.push(`public/artwork/optimized/${file}`));
+  gallery.forEach((artwork) => expected.push(`public/artwork/optimized/${artwork.file}`));
 
   expected.forEach((file) => assert.ok(fs.existsSync(path.join(root, file)), file));
+});
+
+test("library catalog contains the enriched dataset and date column", () => {
+  const csv = read("public/library.csv").trim().split(/\r?\n/);
+
+  assert.equal(csv[0], "author,title,type,date,tag,sub-tag");
+  assert.equal(csv.length, 836);
+  assert.match(csv.join("\n"), /Ada Palmer,Too Like the Lightning,fiction,2016,literature,science fiction/);
+  assert.match(csv.join("\n"), /Leo Tolstoy,Anna Karenina,fiction,1878,literature,literary fiction/);
 });

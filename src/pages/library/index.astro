@@ -3,24 +3,39 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import SiteTitle from "../../components/SiteTitle.astro";
 ---
 
-<BaseLayout title="library - roman coussement" description="Roman Coussement's personal library." bodyClass="library-page">
+<BaseLayout title="Library - Roman Coussement" description="Roman Coussement's personal library." bodyClass="library-page">
   <div class="library-layout">
     <header class="library-header">
       <a href="/" class="back-arrow" aria-label="Back to home">←</a>
       <SiteTitle />
     </header>
-    <p class="library-intro">welcome to my library! this is my attempt to catalog all the books i own.</p>
+    <p class="library-intro">Welcome to my library! This is my attempt to catalog all the books I own.</p>
     <div class="library-container">
       <div class="library-filters">
         <input type="text" id="searchInput" placeholder="Search books..." class="search-input" />
-        <select id="categoryFilter" class="filter-select placeholder-selected"><option value="">Type</option></select>
-        <select id="tagFilter" class="filter-select placeholder-selected"><option value="">Tag</option></select>
-        <select id="subtagFilter" class="filter-select placeholder-selected"><option value="">Sub-tag</option></select>
+        <div class="filter-dropdown">
+          <button id="categoryFilter" class="filter-trigger placeholder-selected" type="button" role="combobox" aria-controls="categoryFilterMenu" aria-expanded="false" aria-haspopup="listbox" data-placeholder="Type">
+            <span class="filter-trigger-label">Type</span><span class="filter-chevron" aria-hidden="true"></span>
+          </button>
+          <div id="categoryFilterMenu" class="filter-menu" role="listbox" aria-labelledby="categoryFilter" hidden></div>
+        </div>
+        <div class="filter-dropdown">
+          <button id="tagFilter" class="filter-trigger placeholder-selected" type="button" role="combobox" aria-controls="tagFilterMenu" aria-expanded="false" aria-haspopup="listbox" data-placeholder="Tag">
+            <span class="filter-trigger-label">Tag</span><span class="filter-chevron" aria-hidden="true"></span>
+          </button>
+          <div id="tagFilterMenu" class="filter-menu" role="listbox" aria-labelledby="tagFilter" hidden></div>
+        </div>
+        <div class="filter-dropdown">
+          <button id="subtagFilter" class="filter-trigger placeholder-selected" type="button" role="combobox" aria-controls="subtagFilterMenu" aria-expanded="false" aria-haspopup="listbox" data-placeholder="Sub-tag">
+            <span class="filter-trigger-label">Sub-tag</span><span class="filter-chevron" aria-hidden="true"></span>
+          </button>
+          <div id="subtagFilterMenu" class="filter-menu" role="listbox" aria-labelledby="subtagFilter" hidden></div>
+        </div>
       </div>
       <div class="table-wrapper">
         <table id="libraryTable" class="library-table">
-          <thead><tr><th class="sortable" data-column="author">Author</th><th class="sortable" data-column="title">Title</th></tr></thead>
-          <tbody><tr><td colspan="2" class="loading">Loading library...</td></tr></tbody>
+          <thead><tr><th class="sortable" data-column="author">Author</th><th class="sortable" data-column="title">Title</th><th class="sortable" data-column="date">Year</th></tr></thead>
+          <tbody><tr><td colspan="3" class="loading">Loading library...</td></tr></tbody>
         </table>
       </div>
       <div id="pagination" class="pagination"></div>

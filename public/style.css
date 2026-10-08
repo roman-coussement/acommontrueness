@@ -217,6 +217,7 @@ html[data-title-state="title"] .site-title-alternate {
     display: inline-flex;
     align-items: center;
     gap: 0.35em;
+    margin-inline-start: 0.4em;
     vertical-align: middle;
     color: var(--color-text-primary);
     font-weight: var(--font-weight-medium);
