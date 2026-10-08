@@ -100,7 +100,7 @@ test("the catalog is a bounded scroller with expandable, accessible book rows", 
   assert.match(script, /ITEMS_PER_PAGE\s*=\s*100/);
   assert.match(script, /aria-expanded/);
   assert.match(script, /book-description/);
-  assert.match(script, /pointerType/);
+  assert.match(script, /listen\(table,\s*"click"/);
   assert.match(script, /keydown/);
   assert.match(styles, /\.table-wrapper[\s\S]*overflow-y:\s*auto/);
   assert.match(styles, /\.library-table thead[\s\S]*position:\s*sticky/);
@@ -116,4 +116,18 @@ test("expandable rows preserve the sortable publication-year column", async () =
   assert.match(script, /column\s*===\s*"date"/);
   assert.match(script, /book\.date/);
   assert.match(script, /colspan="3"/);
+});
+
+test("book rows expand only through deliberate activation", async () => {
+  const script = await read("src/scripts/library.js");
+
+  assert.match(script, /listen\(table,\s*"click"[\s\S]*closest\("\.book-row"\)[\s\S]*toggleBookRow\(row\)/);
+  assert.doesNotMatch(script, /"pointerover"|"pointerout"|"focusin"|"focusout"|"pointerup"/);
+});
+
+test("book row keyboard activation is accessible", async () => {
+  const script = await read("src/scripts/library.js");
+
+  assert.match(script, /event\.key\s*!==\s*"Enter"\s*&&\s*event\.key\s*!==\s*" "/);
+  assert.match(script, /event\.preventDefault\(\)[\s\S]*toggleBookRow\(row\)/);
 });

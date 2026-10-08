@@ -50,6 +50,10 @@ function parseCSV(text) {
   return records.map((values) => Object.fromEntries(headers.map((header, index) => [header, values[index] || ""])));
 }
 
+export function toggleBookRow(row) {
+  row.setAttribute("aria-expanded", String(row.getAttribute("aria-expanded") !== "true"));
+}
+
 export function initLibrary() {
   const table = document.querySelector("#libraryTable");
   const container = document.querySelector(".library-container");
@@ -268,41 +272,23 @@ export function initLibrary() {
   });
   listen(table, "click", (event) => {
     const header = event.target.closest(".sortable");
-    if (!header) return;
-    const column = header.dataset.column;
-    currentSort = currentSort.column === column
-      ? { column, direction: currentSort.direction === "asc" ? "desc" : "asc" }
-      : { column, direction: "asc" };
-    render();
-  });
-  listen(table, "pointerover", (event) => {
-    if (event.pointerType === "touch") return;
+    if (header) {
+      const column = header.dataset.column;
+      currentSort = currentSort.column === column
+        ? { column, direction: currentSort.direction === "asc" ? "desc" : "asc" }
+        : { column, direction: "asc" };
+      render();
+      return;
+    }
     const row = event.target.closest(".book-row");
-    if (row && !row.contains(event.relatedTarget)) row.setAttribute("aria-expanded", "true");
-  });
-  listen(table, "pointerout", (event) => {
-    if (event.pointerType === "touch") return;
-    const row = event.target.closest(".book-row");
-    if (row && !row.contains(event.relatedTarget) && row !== document.activeElement) row.setAttribute("aria-expanded", "false");
-  });
-  listen(table, "focusin", (event) => {
-    event.target.closest(".book-row")?.setAttribute("aria-expanded", "true");
-  });
-  listen(table, "focusout", (event) => {
-    const row = event.target.closest(".book-row");
-    if (row && !row.contains(event.relatedTarget)) row.setAttribute("aria-expanded", "false");
-  });
-  listen(table, "pointerup", (event) => {
-    if (event.pointerType !== "touch") return;
-    const row = event.target.closest(".book-row");
-    if (row) row.setAttribute("aria-expanded", String(row.getAttribute("aria-expanded") !== "true"));
+    if (row) toggleBookRow(row);
   });
   listen(table, "keydown", (event) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     const row = event.target.closest(".book-row");
     if (!row) return;
     event.preventDefault();
-    row.setAttribute("aria-expanded", String(row.getAttribute("aria-expanded") !== "true"));
+    toggleBookRow(row);
   });
   listen(pagination, "click", (event) => {
     const button = event.target.closest(".page-btn");
