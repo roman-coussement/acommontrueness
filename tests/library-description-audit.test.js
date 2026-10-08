@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { auditDescription } from "../scripts/audit-library-descriptions.mjs";
+import { auditDescription, parseCsv } from "../scripts/audit-library-descriptions.mjs";
 
 const baseBook = {
   author: "Example Author",
@@ -43,4 +44,32 @@ test("flags repeated words, truncation, boilerplate, foreign language, quotes, a
 
 test("accepts a clean, specific high-level description", () => {
   assert.deepEqual(auditDescription(baseBook), []);
+});
+
+test("Angel accurately describes startup investing", async () => {
+  const csv = await readFile(new URL("../public/library.csv", import.meta.url), "utf8");
+  const angelLine = csv.split(/\r?\n/).find((line) => line.startsWith("Jason Calacanis,Angel,"));
+
+  assert.match(angelLine, /\b(?:angel|startup|invest)/i);
+  assert.doesNotMatch(angelLine, /dating|social media/i);
+});
+
+test("every reported correction resolves to its replacement in the CSV", async () => {
+  const [csv, report] = await Promise.all([
+    readFile(new URL("../public/library.csv", import.meta.url), "utf8"),
+    readFile(new URL("../docs/library-description-audit.md", import.meta.url), "utf8"),
+  ]);
+  const entries = [...report.matchAll(/^## (.+) — (.+)\n- Reason: (.+)\n- Disposition: (confirmed correction|conservative rewrite)\n- Replacement: (.+)$/gm)];
+  const books = parseCsv(csv);
+  const changedCount = Number(report.match(/^- Changed: (\d+)$/m)?.[1]);
+
+  assert.ok(entries.length > 0, "audit report has no correction entries");
+  assert.equal(entries.length, changedCount, "audit report correction count does not match its entries");
+  assert.match(report, /^- Reviewed: 835$/m);
+  assert.match(report, /^- Unresolved: 1$/m);
+  for (const [, title, author, , , replacement] of entries) {
+    const book = books.find((candidate) => candidate.author === author && candidate.title === title);
+    assert.ok(book, `${title} — ${author} does not resolve to a CSV row`);
+    assert.equal(book.description, replacement, `${title} — ${author} does not use its reported replacement`);
+  }
 });
