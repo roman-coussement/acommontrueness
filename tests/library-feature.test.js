@@ -120,9 +120,11 @@ test("expandable rows preserve the sortable publication-year column", async () =
 
 test("book rows expand only through deliberate activation", async () => {
   const script = await read("src/scripts/library.js");
+  const styles = await read("src/styles/global.css");
 
   assert.match(script, /listen\(table,\s*"click"[\s\S]*closest\("\.book-row"\)[\s\S]*toggleBookRow\(row\)/);
   assert.doesNotMatch(script, /"pointerover"|"pointerout"|"focusin"|"focusout"|"pointerup"/);
+  assert.doesNotMatch(styles, /\.book-row:(?:hover|focus)\s+\.book-description/);
 });
 
 test("book row keyboard activation is accessible", async () => {
@@ -130,4 +132,25 @@ test("book row keyboard activation is accessible", async () => {
 
   assert.match(script, /event\.key\s*!==\s*"Enter"\s*&&\s*event\.key\s*!==\s*" "/);
   assert.match(script, /event\.preventDefault\(\)[\s\S]*toggleBookRow\(row\)/);
+});
+
+test("catalog fade reflects remaining scrollable content", async () => {
+  const script = await read("src/scripts/library.js");
+  const styles = await read("src/styles/global.css");
+
+  assert.match(script, /scrollHeight\s*-\s*[^;\n]*scrollTop\s*-\s*[^;\n]*clientHeight\s*>\s*1/);
+  assert.match(script, /listen\([^,]+,\s*"scroll",\s*updateScrollFade\)/);
+  assert.match(script, /listen\(window,\s*"resize",\s*updateScrollFade\)/);
+  assert.match(script, /requestAnimationFrame\(updateScrollFade\)/);
+  assert.match(styles, /\.table-wrapper\.can-scroll-down::after\s*\{/);
+  assert.match(styles, /\.table-wrapper\.can-scroll-down::after[\s\S]*pointer-events:\s*none/);
+  const wrapperRule = styles.match(/\.table-wrapper\s*\{([^}]*)\}/)?.[1] || "";
+  assert.doesNotMatch(wrapperRule, /border-bottom/);
+});
+
+test("library allocates more width to the catalog", async () => {
+  const styles = await read("src/styles/global.css");
+
+  assert.match(styles, /\.library-layout\s*\{[^}]*max-width:\s*(?:9[6-9]\d|1\d{3})px/s);
+  assert.match(styles, /grid-template-columns:\s*minmax\(210px,\s*260px\)\s+minmax\(0,\s*1fr\)/);
 });

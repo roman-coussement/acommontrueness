@@ -60,6 +60,7 @@ export function initLibrary() {
   if (!(table instanceof HTMLTableElement) || !(container instanceof HTMLElement)) return () => {};
 
   const tbody = table.tBodies[0];
+  const tableWrapper = table.closest(".table-wrapper");
   const search = document.querySelector("#searchInput");
   const category = document.querySelector("#categoryFilter");
   const tag = document.querySelector("#tagFilter");
@@ -189,6 +190,12 @@ export function initLibrary() {
     pagination.replaceChildren(controls);
   }
 
+  function updateScrollFade() {
+    if (!(tableWrapper instanceof HTMLElement)) return;
+    const canScrollDown = tableWrapper.scrollHeight - tableWrapper.scrollTop - tableWrapper.clientHeight > 1;
+    tableWrapper.classList.toggle("can-scroll-down", canScrollDown);
+  }
+
   function render() {
     sortBooks();
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -211,6 +218,7 @@ export function initLibrary() {
       if (header.dataset.column === currentSort.column) header.classList.add(`sorted-${currentSort.direction}`);
     });
     renderPagination();
+    requestAnimationFrame(updateScrollFade);
   }
 
   function applyFilters() {
@@ -270,6 +278,8 @@ export function initLibrary() {
   listen(document, "click", (event) => {
     if (!event.target.closest(".filter-dropdown")) closeAllDropdowns();
   });
+  listen(tableWrapper, "scroll", updateScrollFade);
+  listen(window, "resize", updateScrollFade);
   listen(table, "click", (event) => {
     const header = event.target.closest(".sortable");
     if (header) {
