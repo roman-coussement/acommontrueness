@@ -2,8 +2,8 @@
 
 - Reviewed: 835
 - Initially flagged by deterministic checks: 13
-- Researched or manually verified: 153
-- Changed: 153
+- Researched or manually verified: 156
+- Changed: 156
 - False positives: 0
 - Unresolved: 1
 
@@ -773,3 +773,18 @@ The complete catalog was reviewed at title, author, type, and description level.
 - Reason: manual review identified a factual conflict, invented premise, or materially misleading omission
 - Disposition: confirmed correction
 - Replacement: A trans woman, her detransitioned former partner, and his pregnant boss consider forming an unconventional family while confronting desire, motherhood, gender, and responsibility.
+
+## Filthy Animals — Brandon Taylor
+- Reason: final review identified a factual conflict, invented premise, or materially misleading omission
+- Disposition: confirmed correction
+- Replacement: Linked stories follow young artists, dancers, and students whose desires and rivalries expose loneliness, ambition, race, sexuality, and vulnerability in the American Midwest.
+
+## Animal Farm and 1984 — George Orwell
+- Reason: final review identified a materially misleading omission
+- Disposition: confirmed correction
+- Replacement: Two dystopian classics use a corrupted animal revolution and a surveillance state to examine propaganda, authoritarian power, political betrayal, and the destruction of truth.
+
+## 2666 — Roberto Bolaño
+- Reason: final review identified a materially misleading omission
+- Disposition: confirmed correction
+- Replacement: Five interlocking parts connect literary scholars, a reclusive writer, war, and the murders of women in a Mexican border city haunted by global violence.
