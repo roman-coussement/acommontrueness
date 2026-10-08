@@ -3,4 +3,5 @@ dist/
 .astro/
 .wrangler/
 .superpowers/
+.worktrees/
 .DS_Store
