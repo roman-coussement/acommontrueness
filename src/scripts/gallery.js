@@ -13,15 +13,14 @@ export function initGallery() {
   let active = true;
   let ready = false;
   let setWidth = 0;
-  let resizeTimer = null;
+  let scrollTimer = null;
   let pendingWheelDelta = 0;
   let isDown = false;
   let startX = 0;
   let startScroll = 0;
-  let touchX = 0;
-  let touchScroll = 0;
+  let lastWheelFrame = 0;
+  let middleStart = null;
   let dragTarget = 0;
-  let normalizePending = false;
   let wheelPending = false;
   let dragPending = false;
 
@@ -105,7 +104,8 @@ export function initGallery() {
     const cloneA = good.map(clone);
     const cloneB = good.map(clone);
     carousel.append(...cloneA, ...cloneB);
-    setWidth = cloneA[0].offsetLeft;
+    middleStart = cloneA[0];
+    setWidth = middleStart.offsetLeft;
     carousel.scrollLeft = setWidth;
     ready = true;
   }
@@ -121,37 +121,60 @@ export function initGallery() {
       if (error.name !== "AbortError") console.error("Unable to load gallery:", error);
     });
 
-  const handleResize = () => {
-    if (resizeTimer !== null) clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => {
-      if (!controller.signal.aborted) {
-        fetch(MANIFEST, { signal: controller.signal })
-          .then((response) => response.json())
-          .then((artworks) => build(artworks.filter((artwork) => artwork && IMAGE_EXT.test(artwork.file))))
-          .catch(() => {});
-      }
-    }, 150);
-  };
-  const handleScroll = () => {
-    if (normalizePending) return;
-    normalizePending = true;
-    frame(() => {
-      normalize();
-      normalizePending = false;
-    });
-  };
-  const handleWheel = (event) => {
+  // Preserve the current artwork when the viewport changes size.
+  const observer = new ResizeObserver(() => {
     if (!ready) return;
-    event.preventDefault();
-    pendingWheelDelta += Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    if (wheelPending) return;
-    wheelPending = true;
-    frame(() => {
-      carousel.scrollLeft += pendingWheelDelta;
+    const position = carousel.scrollLeft / setWidth;
+    for (const item of carousel.children) {
+      const image = item.firstElementChild;
+      item.style.width = `${image.offsetHeight * image.naturalWidth / image.naturalHeight}px`;
+    }
+    setWidth = middleStart.offsetLeft;
+    carousel.scrollLeft = position * setWidth;
+  });
+  observer.observe(carousel);
+
+  // Recenter only after native scrolling settles so a swipe can coast across copies.
+  const handleScroll = () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(normalize, 180);
+  };
+
+  function advanceWheel() {
+    const now = performance.now();
+    const elapsed = Math.max(1, now - lastWheelFrame);
+    lastWheelFrame = now;
+    const remaining = pendingWheelDelta;
+    const step = Math.abs(remaining) < 1 ? remaining : remaining * (1 - Math.exp(-elapsed / 65));
+    pendingWheelDelta -= step;
+    carousel.scrollLeft += step;
+    normalize();
+    wheelPending = Math.abs(pendingWheelDelta) >= 0.5;
+    if (wheelPending) frame(advanceWheel);
+    else pendingWheelDelta = 0;
+  }
+
+  const handleWheel = (event) => {
+    // Horizontal trackpad gestures retain the browser's own momentum.
+    if (!ready || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
       pendingWheelDelta = 0;
+      return;
+    }
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? carousel.clientWidth : 1;
+    const delta = event.deltaY * unit;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      carousel.scrollLeft += delta;
       normalize();
-      wheelPending = false;
-    });
+      return;
+    }
+    if (Math.sign(delta) !== Math.sign(pendingWheelDelta)) pendingWheelDelta = 0;
+    pendingWheelDelta += delta;
+    if (!wheelPending) {
+      wheelPending = true;
+      lastWheelFrame = performance.now();
+      frame(advanceWheel);
+    }
   };
   const scheduleDrag = (target) => {
     dragTarget = target;
@@ -164,7 +187,8 @@ export function initGallery() {
     });
   };
   const handleMouseDown = (event) => {
-    if (!ready) return;
+    if (!ready || event.button !== 0) return;
+    pendingWheelDelta = 0;
     isDown = true;
     startX = event.pageX;
     startScroll = carousel.scrollLeft;
@@ -178,26 +202,14 @@ export function initGallery() {
     isDown = false;
     carousel.classList.remove("dragging");
   };
-  const handleTouchStart = (event) => {
-    if (!ready) return;
-    touchX = event.touches[0].pageX;
-    touchScroll = carousel.scrollLeft;
-  };
-  const handleTouchMove = (event) => {
-    if (!ready) return;
-    scheduleDrag(touchScroll - (event.touches[0].pageX - touchX));
-    event.preventDefault();
-  };
   const preventDrag = (event) => event.preventDefault();
 
-  listen(window, "resize", handleResize);
+  listen(carousel, "pointerdown", () => { pendingWheelDelta = 0; }, { passive: true });
   listen(carousel, "scroll", handleScroll, { passive: true });
   listen(carousel, "wheel", handleWheel, { passive: false });
   listen(carousel, "mousedown", handleMouseDown);
   listen(window, "mousemove", handleMouseMove);
   listen(window, "mouseup", handleMouseUp);
-  listen(carousel, "touchstart", handleTouchStart, { passive: true });
-  listen(carousel, "touchmove", handleTouchMove, { passive: false });
   listen(carousel, "dragstart", preventDrag);
 
   return () => {
@@ -205,7 +217,8 @@ export function initGallery() {
     controller.abort();
     cleanups.forEach((cleanup) => cleanup());
     frames.forEach((id) => cancelAnimationFrame(id));
-    if (resizeTimer !== null) clearTimeout(resizeTimer);
+    observer.disconnect();
+    clearTimeout(scrollTimer);
   };
 }
 

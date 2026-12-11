@@ -1108,7 +1108,8 @@ body.gallery-page {
 .gallery-carousel {
     display: flex;
     flex-direction: row;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
     height: 70vh;
     cursor: grab;
     width: 100%;
@@ -1117,7 +1118,7 @@ body.gallery-page {
     -webkit-user-select: none;
     contain: layout paint;
     overscroll-behavior: contain;
-    touch-action: pan-y;
+    touch-action: pan-x pan-y pinch-zoom;
     transform: translateZ(0);
     -ms-overflow-style: none;  /* hide scrollbar (IE/Edge) */
     scrollbar-width: none;     /* hide scrollbar (Firefox) */
@@ -1180,6 +1181,12 @@ body.gallery-page {
 
     .gallery-carousel {
         height: 50vh;
+        height: 50svh;
+    }
+
+    .gallery-caption {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
     }
 }
 
