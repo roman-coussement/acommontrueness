@@ -1141,6 +1141,7 @@ body.gallery-page {
 }
 
 .gallery-image {
+    align-self: flex-start;
     height: calc(100% - 3.5rem);
     width: auto;
     flex-shrink: 0;
@@ -1182,6 +1183,10 @@ body.gallery-page {
     .gallery-carousel {
         height: 50vh;
         height: 50svh;
+    }
+
+    .gallery-image {
+        height: calc(100% - 5rem);
     }
 
     .gallery-caption {
