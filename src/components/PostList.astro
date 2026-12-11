@@ -11,15 +11,8 @@ interface Props {
 const { posts } = Astro.props;
 ---
 
-<div class="posts-list">
+<ul class="entry-list">
   {posts.map((post) => (
-    <article class="post-item">
-      <a href={`/posts/${post.slug}/`} class="post-link">
-        <div class="post-content"><h3 class="post-title">{post.title}</h3></div>
-        <div class="post-arrow" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3L11 8L6 13"></path></svg>
-        </div>
-      </a>
-    </article>
+    <li><a href={`/posts/${post.slug}/`}>{post.title}</a></li>
   ))}
-</div>
+</ul>
