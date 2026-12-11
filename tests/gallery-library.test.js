@@ -107,7 +107,7 @@ test("gallery captions travel with each artwork in the seamless carousel", () =>
 test("gallery excludes the Iceland photograph and all Picasso works", () => {
   const artworks = JSON.parse(read("public/artwork/gallery-artwork.json"));
 
-  assert.equal(artworks.length, 22);
+  assert.equal(artworks.length, 23);
   assert.ok(artworks.every((artwork) => artwork.file !== "iceland_photo.jpg"));
   assert.ok(artworks.every((artwork) => artwork.artist !== "Pablo Picasso"));
 });
